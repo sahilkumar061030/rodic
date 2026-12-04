@@ -22,7 +22,7 @@ is silent or ambiguous. Each is implemented; none is a placeholder.
 | A15 | Seed corpus is synthetic, deterministic and fictional ("NH-XX Four-Laning"): ~25 PDFs, ~600 pages, generated at container start into a shared volume. Re-running is byte-identical. | Reproducible demo and eval. |
 | A16 | OCR (Tesseract `eng`) runs only on pages whose text layer is shorter than 40 non-whitespace characters; those chunks get `chunk_type=ocr`. | R2. |
 | A17 | Tables are detected with `PyMuPDF.find_tables()`, stored as one chunk with `table_json = {headers, rows, page, bbox}`, never split, `chunk_type=table`. | R2 + variant B contract. |
-| A18 | Chunking is clause-aware: a new chunk starts at a clause number matching `^(\d+(?:\.\d+)*)\.?\s`. Target 800 tokens, 100-token overlap *within* a clause only. | R2. |
+| A18 | Chunking is clause-aware: a new chunk starts at a clause number matching `^(\d+(?:\.\d+)*)\.?\s`. Target 800 tokens. There is **no overlap**: chunks are clause-scoped, so overlap would duplicate whole clauses. | R2. Trade-off recorded in README §10. |
 | A19 | Fusion is RRF with `k=60` over top-30 vector + top-30 keyword candidates. Cross-encoder rerank is behind `RERANK=off` (default off for CPU budget). | Best practice, cheap. |
 | A20 | The no-answer gate is a **cosine** gate (`MIN_COSINE`, default 0.30) plus the model's `not_found`, never an RRF-score gate. Threshold is recalibrated by `make eval` and recorded in `eval/results/latest.md`. | ASSIGNMENT_REVIEW G1. |
 | A21 | Queue is Postgres-based (`SELECT ... FOR UPDATE SKIP LOCKED`) in a `jobs` table. No Celery/Redis. Worker retries 3× with exponential backoff, then marks `failed` with a human-readable reason. | Fewer moving parts for `docker compose up`. |
