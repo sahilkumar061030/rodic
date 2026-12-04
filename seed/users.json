@@ -1,0 +1,9 @@
+{
+  "_comment": "Password for every demo account is Demo@1234 (see settings.demo_password).",
+  "users": [
+    { "email": "admin@demo.com", "role": "admin", "name": "Priya Nair", "packages": [] },
+    { "email": "engineer1@demo.com", "role": "engineer", "name": "Arun Mehta", "packages": ["PKG-1"] },
+    { "email": "engineer2@demo.com", "role": "engineer", "name": "Fatima Sheikh", "packages": ["PKG-2"] },
+    { "email": "headoffice@demo.com", "role": "head_office", "name": "R. Venkatesh", "packages": [] }
+  ]
+}

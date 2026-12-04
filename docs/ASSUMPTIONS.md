@@ -7,7 +7,7 @@ is silent or ambiguous. Each is implemented; none is a placeholder.
 |---|---|---|
 | A1 | The assignment PDF at `/docs/assignment.pdf` was not present in the workspace at build start. Requirements are taken verbatim from the written brief. If the PDF differs, only the changed clause is re-derived. | Verified by `ls /docs` → not found. |
 | A2 | **Variant A** is the implemented variant (question naming a clause → word-for-word answer via exact lookup even if vector search ranks it low). | The brief already mandates exact clause lookup as pipeline step 3, so A is the variant that makes the mandated pipeline coherent; it is also the smallest module to live-change. Switch with `VARIANT=A\|B\|C\|D`. |
-| A3 | Variants B, C, D are *architected* (interface + registry + DB support) but not fully implemented. `VARIANT=B` returns HTTP 501 from `GET /admin/variants` with a clear message. | "Only fully implement mine." Interface in `domain/variants/base.py`. |
+| A3 | Variants B, C, D are *architected* (interface + registry + DB support) but not fully implemented. Their `applies()` returns `False`, so the app keeps working on hybrid retrieval, and `GET /admin/variants` reports `implemented: false` for them. | "Only fully implement mine." Interface in `domain/variants/base.py`; stubs in `variant_b_stub.py` etc. |
 | A4 | All dates are calendar dates, no timezone. Business timezone `Asia/Kolkata`. `Clock` is injectable everywhere; production uses `SystemClock`. | Amendments and "as on" must be testable at a fixed instant. |
 | A5 | "In force on date D" means `effective_date <= D`. Same-day amendments are in force. | Inclusive comparison, single helper `domain/effective.py::in_force()`. |
 | A6 | `package_scope IS NULL` = all packages. Engineer's filter is `package_scope IS NULL OR package_scope = ANY(:user_packages)`. `head_office` and `admin` see everything. | R7. |
@@ -35,5 +35,8 @@ is silent or ambiguous. Each is implemented; none is a placeholder.
 | A28 | Seed passwords are `Demo@1234` for every demo account and are printed in the README. They are demo-only. | Reproducibility. |
 | A29 | Git repository is initialised locally; nothing is pushed to a remote without explicit instruction. | No irreversible external actions. |
 | A30 | Money is stored as integer micro-USD; timestamps are `timestamptz`; all ids are UUIDv4 except deterministic seed ids (uuid5). | Consistency. |
-| A31 | "Semantic chunk budget" is counted in tokens using `tiktoken`'s `cl100k_base` as a model-agnostic proxy. | Deterministic chunking. |
+| A31 | Token counts are approximated as `len(text) // 4` (`domain/text.estimate_tokens`) so chunking and cost telemetry need no tokenizer dependency. | Deterministic, dependency-free. |
 | A32 | The DB is the only source of truth for citations; the model never emits a title or page number. Any page/title in the answer payload is server-rendered. | R4. |
+| A33 | `eval/questions.json` stores `expected_page: null` and the harness resolves it at run time from `expected_document` + `expected_snippet`, reporting the resolved page in `latest.md`. | The corpus is generated, so hard-coded page numbers would rot; the snippet is the real ground truth. |
+| A34 | The upload form accepts either a package UUID or a package code (`PKG-1`); the server resolves the code. | The UI offers human-readable codes. |
+| A35 | The PDF file route accepts the JWT as `?token=` in addition to the `Authorization` header, because pdf.js cannot set headers on `<Document file>`. Access is still checked before the first byte. | Documented as a limitation (README §10). |

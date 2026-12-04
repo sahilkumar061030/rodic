@@ -1,0 +1,89 @@
+name: rodic
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  environment: &app-env
+    DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://rodic:rodic@db:5432/rodic}
+    JWT_SECRET: ${JWT_SECRET:-dev-only-change-me}
+    JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-480}
+    VARIANT: ${VARIANT:-A}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+    EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-sentence-transformers}
+    LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+    LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    MIN_COSINE: ${MIN_COSINE:-0.30}
+    NOT_FOUND_MIN_LATENCY_MS: ${NOT_FOUND_MIN_LATENCY_MS:-400}
+    CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    PDF_DIR: /data/pdfs
+    MODELS_DIR: /models
+  volumes:
+    - pdfs:/data/pdfs
+  depends_on:
+    db:
+      condition: service_healthy
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: rodic
+      POSTGRES_PASSWORD: rodic
+      POSTGRES_DB: rodic
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rodic -d rodic"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *app
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status==200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  worker:
+    <<: *app
+    command: python -m app.ingestion.worker_loop
+
+  seeder:
+    <<: *app
+    command: python -m seed.seed
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  pdfs:
