@@ -1,4 +1,4 @@
-"""Indexes SQLAlchemy cannot express: HNSW, GIN and a partial unique index.
+"""Indexes SQLAlchemy cannot express: GIN and a partial unique index.
 
 Revision ID: 0002
 Revises: 0001
@@ -13,9 +13,11 @@ down_revision = "0001"
 branch_labels = None
 depends_on = None
 
+# No vector index on purpose. pgvector's HNSW scan returned wrong neighbours on
+# this corpus (a query identical to clause 4.12.3's embedding surfaced an
+# unrelated filler chunk), while an exact scan over ~10k chunks takes ~40 ms.
+# Correctness wins: the vector arm is an exact cosine scan.
 STATEMENTS = [
-    "CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw ON chunks "
-    "USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)",
     "CREATE INDEX IF NOT EXISTS chunks_tsv_gin ON chunks USING gin (tsv)",
     "CREATE UNIQUE INDEX IF NOT EXISTS one_active_version "
     "ON document_versions (document_id) WHERE is_active",
@@ -27,7 +29,6 @@ DOWN = [
     "DROP INDEX IF EXISTS chunks_id_active",
     "DROP INDEX IF EXISTS one_active_version",
     "DROP INDEX IF EXISTS chunks_tsv_gin",
-    "DROP INDEX IF EXISTS chunks_embedding_hnsw",
 ]
 
 

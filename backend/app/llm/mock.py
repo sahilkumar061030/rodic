@@ -22,6 +22,9 @@ STOPWORDS = {
     "the", "a", "an", "is", "are", "was", "were", "of", "for", "to", "in", "on",
     "what", "which", "how", "does", "do", "did", "and", "or", "at", "by", "be",
     "shall", "should", "with", "from", "that", "this", "it", "as", "per",
+    # question scaffolding: it frames the ask, it is not the topic
+    "according", "applies", "apply", "say", "says", "state", "states",
+    "document", "documents", "site", "minutes", "mention", "mentions",
 }
 
 
@@ -89,13 +92,13 @@ class MockProvider(LLMProvider):
         # second-best passage only when it is genuinely about the question
         if len(scored) > 1 and scored[1][0] >= max(0.5, best_score):
             second = scored[1][1]
-            sentence = split_sentences(second.get("text") or "")
-            if sentence:
+            second_sentences = split_sentences(second.get("text") or "")
+            if second_sentences:
                 lines.append(
                     json.dumps(
                         {
                             "op": "statement",
-                            "text": sentence[0].strip(),
+                            "text": second_sentences[0].strip(),
                             "chunk_ids": [second["chunk_id"]],
                         },
                         ensure_ascii=False,

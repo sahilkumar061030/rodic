@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import (  # noqa: E402
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core.config import settings  # noqa: E402
 from app.models import Base  # noqa: E402
@@ -27,8 +28,7 @@ from app.models import Base  # noqa: E402
 TEST_DB = "rodic_test"
 
 INDEXES = [
-    "CREATE INDEX IF NOT EXISTS chunks_embedding_hnsw ON chunks "
-    "USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)",
+    # No HNSW: exact cosine scan (see migration 0004_drop_hnsw and DATA_MODEL.md).
     "CREATE INDEX IF NOT EXISTS chunks_tsv_gin ON chunks USING gin (tsv)",
     "CREATE UNIQUE INDEX IF NOT EXISTS one_active_version "
     "ON document_versions (document_id) WHERE is_active",
@@ -88,7 +88,11 @@ async def engine():
             await connection.execute(text(f'CREATE DATABASE "{TEST_DB}"'))
     await admin.dispose()
 
-    test_engine = create_async_engine(_swap_database(settings.database_url, TEST_DB))
+    # NullPool: pytest-asyncio runs each test in its own event loop, so a pooled
+    # asyncpg connection created in one loop must never be reused in another.
+    test_engine = create_async_engine(
+        _swap_database(settings.database_url, TEST_DB), poolclass=NullPool
+    )
 
     async with test_engine.begin() as connection:
         await connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))

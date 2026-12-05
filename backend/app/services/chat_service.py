@@ -375,19 +375,12 @@ async def answer_stream(
                 continue
             yield (event, payload)
 
-        # the amendment block is server-built, so it is always correctly cited
-        for amendment_statement in _amendment_statements(result):
-            yield ("statement", _statement_event(next_index, amendment_statement))
-            for citation in amendment_statement.citations:
-                yield ("citation", citation.to_dict())
-            texts.append(amendment_statement.text)
-            next_index += 1
-
-        statements = [ValidatedStatement(text=text) for text in texts]
-        answer_text = " ".join(texts)
-
         if not texts:
+            # The model found nothing in the allowed passages. An amendment
+            # banner must not turn that into an answer: it answers a different
+            # clause than the one that was asked about.
             not_found = True
+            statements = []
             yield (
                 "not_found",
                 {
@@ -396,6 +389,17 @@ async def answer_stream(
                 },
             )
             answer_text = settings.not_found_message
+        else:
+            # the amendment block is server-built, so it is always correctly cited
+            for amendment_statement in _amendment_statements(result):
+                yield ("statement", _statement_event(next_index, amendment_statement))
+                for citation in amendment_statement.citations:
+                    yield ("citation", citation.to_dict())
+                texts.append(amendment_statement.text)
+                next_index += 1
+
+            statements = [ValidatedStatement(text=text) for text in texts]
+            answer_text = " ".join(texts)
 
     latency_ms = int((time.perf_counter() - started) * 1000)
     tokens_in = estimate_tokens(build_system_prompt()) + estimate_tokens(ctx.query) + sum(

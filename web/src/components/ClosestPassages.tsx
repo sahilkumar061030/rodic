@@ -1,4 +1,4 @@
-import { SearchX } from "lucide-react";
+import { FileSearch } from "lucide-react";
 
 import type { Citation, Passage } from "../api/types";
 
@@ -12,10 +12,10 @@ export function ClosestPassages({
   if (!passages.length) return null;
   return (
     <div className="mt-3">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
         Closest passages
       </p>
-      <ul className="space-y-2">
+      <ul className="space-y-1.5">
         {passages.map((passage) => (
           <li key={passage.chunk_id}>
             <button
@@ -31,14 +31,18 @@ export function ClosestPassages({
                   bbox: passage.bbox ?? null,
                 })
               }
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-left transition hover:border-brand-300 hover:bg-white"
+              className="group w-full rounded-xl border border-slate-200/80 bg-white p-2.5 text-left transition hover:border-brand-200 hover:shadow-card"
             >
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                <SearchX className="h-3 w-3" />
-                {passage.title}
-                {passage.clause_no ? ` · cl. ${passage.clause_no}` : ""} · p.{passage.page}
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-ink-muted">
+                <FileSearch size={11} className="text-slate-400 group-hover:text-brand-500" />
+                <span className="truncate">
+                  {passage.title}
+                  {passage.clause_no ? ` · cl. ${passage.clause_no}` : ""} · p.{passage.page}
+                </span>
               </div>
-              <p className="mt-1 line-clamp-2 text-sm text-slate-700">{passage.excerpt}</p>
+              <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-ink-soft">
+                {passage.excerpt}
+              </p>
             </button>
           </li>
         ))}

@@ -1,3 +1,6 @@
+# CPU-only torch: the default PyPI wheel drags ~4 GB of CUDA libraries into an
+# image that never touches a GPU. The +cpu local version only exists on this index.
+--extra-index-url https://download.pytorch.org/whl/cpu
 fastapi==0.115.6
 uvicorn[standard]==0.32.1
 pydantic==2.10.3
@@ -14,6 +17,7 @@ python-multipart==0.0.20
 PyMuPDF==1.24.14
 pytesseract==0.3.13
 Pillow==11.0.0
+torch==2.6.0+cpu
 sentence-transformers==3.3.1
 httpx==0.28.0
 slowapi==0.1.9

@@ -37,8 +37,10 @@ RANGE_REF = re.compile(
     r"(\d+(?:\.\d+)+)\s*(?:to|through|thru|and|-|\u2013|\u2014)\s*(\d+(?:\.\d+)+)",
     re.IGNORECASE,
 )
-BARE_CLAUSE = re.compile(r"^\s*(\d+(?:\.\d+)+)\s*[?.!]*\s*$")
-BARE_INTENT = re.compile(r"\b(what|explain|read|show|quote|text|say|says)\b", re.IGNORECASE)
+BARE_NUMBER = re.compile(r"(?<![\d.])(\d+(?:\.\d+)+)(?![\d.])")
+BARE_INTENT = re.compile(
+    r"\b(what|explain|read|show|quote|text|say|says|content|mean)\b", re.IGNORECASE
+)
 
 MAX_CHUNKS = 12
 
@@ -67,9 +69,11 @@ def detect_clauses(query: str) -> list[str]:
             if number not in found:
                 found.append(number)
 
-    if not found:
-        bare = BARE_CLAUSE.match(query)
-        if bare and BARE_INTENT.search(query):
+    if not found and BARE_INTENT.search(query):
+        # A bare number counts only when the question asks to look it up:
+        # "explain 13.3" is a lookup, "13.3" on its own is not.
+        bare = BARE_NUMBER.search(query)
+        if bare:
             found.append(bare.group(1))
 
     seen: set[str] = set()

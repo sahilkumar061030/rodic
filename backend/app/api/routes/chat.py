@@ -1,5 +1,7 @@
-from __future__ import annotations
-
+# NOTE: no `from __future__ import annotations` here. slowapi wraps this handler,
+# and FastAPI resolves parameter annotations in the wrapper's module globals; a
+# postponed annotation would stay an unresolved ForwardRef and the body model
+# would be read as a query parameter (HTTP 422 "Request validation failed").
 import json
 import uuid
 

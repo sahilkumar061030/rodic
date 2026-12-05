@@ -16,15 +16,15 @@ export function CitationChip({
     <button
       type="button"
       onClick={() => onSelect(citation)}
-      title={`${citation.excerpt}`}
+      title={citation.excerpt}
       className={
-        "inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition " +
+        "inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition " +
         (active
-          ? "border-brand-500 bg-brand-50 text-brand-700"
-          : "border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:bg-brand-50/60")
+          ? "border-brand-300 bg-brand-50 text-brand-700 shadow-[0_0_0_3px_rgba(63,98,242,0.08)]"
+          : "border-slate-200/80 bg-white text-ink-muted hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700")
       }
     >
-      <FileText className="h-3 w-3 shrink-0" />
+      <FileText size={11} className="shrink-0 opacity-70" />
       <span className="truncate">{label}</span>
     </button>
   );

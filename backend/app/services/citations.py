@@ -60,7 +60,7 @@ def citation_for(chunk: ScoredChunk, excerpt_chars: int = 280) -> Citation:
 def _coerce_ids(raw: Any) -> list[uuid.UUID]:
     if raw is None:
         return []
-    values = raw if isinstance(raw, (list, tuple)) else [raw]
+    values = raw if isinstance(raw, list | tuple) else [raw]
     out: list[uuid.UUID] = []
     for value in values:
         try:

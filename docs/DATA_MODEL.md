@@ -148,7 +148,7 @@ erDiagram
 
 | Index | Purpose |
 |---|---|
-| `chunks_embedding_hnsw ON chunks USING hnsw (embedding vector_cosine_ops) WITH (m=16, ef_construction=64)` | Approximate cosine search. HNSW over IVFFlat because the corpus is small and query-time `ef_search` tuning beats re-training lists. |
+| _none on `embedding`_ | The vector arm is an exact cosine scan. An HNSW index was tried and removed: `pgvector` returned the wrong neighbours on this corpus (a query built from clause 4.12.3's own embedding surfaced an unrelated filler chunk), while the exact scan over ~10k chunks answers in ~40 ms. See migration `0004_drop_hnsw`. |
 | `chunks_tsv_gin ON chunks USING gin (tsv)` | Keyword arm (`websearch_to_tsquery`). |
 | `chunks_doc_clause ON chunks (document_id, clause_no)` | Variant A exact lookup and amendment joins; the single most latency-critical index. |
 | `chunks_scope ON chunks (package_scope)` | ACL predicate; partial index `WHERE is_active` added because inactive rows are never queried. |

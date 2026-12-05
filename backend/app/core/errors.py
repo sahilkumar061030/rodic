@@ -65,9 +65,19 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:
+        # Name the field and the reason: "Request validation failed" alone tells
+        # a client nothing about what to send.
+        problems = []
+        for error in exc.errors():
+            field = ".".join(str(part) for part in error.get("loc", ()) if part != "body")
+            msg = error.get("msg", "invalid")
+            problems.append(f"{field}: {msg}" if field else msg)
+        message = "Request validation failed"
+        if problems:
+            message = f"{message}: {'; '.join(problems)}"
         return JSONResponse(
             status_code=422,
-            content=_payload("validation_error", "Request validation failed", exc.errors()),
+            content=_payload("validation_error", message, exc.errors()),
         )
 
     @app.exception_handler(StarletteHTTPException)

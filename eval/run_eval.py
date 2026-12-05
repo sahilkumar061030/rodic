@@ -38,24 +38,47 @@ RESULTS = Path(__file__).with_name("results")
 
 
 async def resolve_page(session, question: dict) -> int | None:
-    snippet = question.get("expected_snippet")
+    """Find the page the ground truth lives on, from the indexed corpus.
+
+    A clause number is the strongest signal (an amended clause's snippet quotes
+    the *circular* wording, not the page in the target document), so try that
+    first and fall back to a whitespace-tolerant snippet match.
+    """
     document = question.get("expected_document")
-    if not snippet or not document:
+    if not document:
         return None
-    started = "".join(snippet.split())[:45]
-    rows = (
-        await session.scalars(
-            select(Chunk.page_start)
-            .join(Document, Document.id == Chunk.document_id)
-            .where(
-                Document.title == document,
-                Chunk.is_active.is_(True),
-                Chunk.content.ilike(f"%{started}%"),
+
+    def by_document(stmt):
+        return stmt.join(Document, Document.id == Chunk.document_id).where(
+            Document.title == document, Chunk.is_active.is_(True)
+        )
+
+    clause = question.get("expected_clause")
+    if clause:
+        page = (
+            await session.scalars(
+                by_document(select(Chunk.page_start)).where(Chunk.clause_no == clause).limit(1)
             )
+        ).first()
+        if page is not None:
+            return int(page)
+
+    snippet = question.get("expected_snippet")
+    if not snippet:
+        return None
+    # Stored chunk text wraps lines and repeats spaces; match word-by-word.
+    words = [w.replace("%", "") for w in snippet.split()[:7]]
+    words = [w for w in words if w]
+    if not words:
+        return None
+    page = (
+        await session.scalars(
+            by_document(select(Chunk.page_start))
+            .where(Chunk.content.ilike("%" + "%".join(words) + "%"))
             .limit(1)
         )
     ).first()
-    return int(rows) if rows is not None else None
+    return int(page) if page is not None else None
 
 
 def covers(chunk_pages: tuple[int, int], page: int | None) -> bool:

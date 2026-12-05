@@ -1,4 +1,4 @@
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, X } from "lucide-react";
 
 export function AsOnPicker({
   value,
@@ -10,9 +10,19 @@ export function AsOnPicker({
   onReset: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2">
-      <CalendarClock className="h-4 w-4 text-slate-400" />
-      <label className="text-xs font-medium text-slate-500" htmlFor="as-on">
+    <div
+      className={
+        "flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 transition " +
+        (value
+          ? "border-brand-300 bg-brand-50/60"
+          : "border-slate-200/80 bg-white hover:border-slate-300")
+      }
+    >
+      <CalendarClock size={13} className={value ? "text-brand-600" : "text-slate-400"} />
+      <label
+        className="text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-muted"
+        htmlFor="as-on"
+      >
         As on
       </label>
       <input
@@ -20,11 +30,17 @@ export function AsOnPicker({
         type="date"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="rounded-lg border border-slate-300 px-2 py-1 text-xs"
+        className="w-[112px] bg-transparent text-[11px] font-medium text-ink outline-none"
       />
       {value && (
-        <button type="button" onClick={onReset} className="text-xs text-brand-600 hover:underline">
-          today
+        <button
+          type="button"
+          onClick={onReset}
+          className="rounded-md p-0.5 text-brand-600 transition hover:bg-brand-100"
+          title="Use today"
+          aria-label="Clear as-on date"
+        >
+          <X size={12} />
         </button>
       )}
     </div>

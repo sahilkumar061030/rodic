@@ -210,7 +210,7 @@ async def test_2_restricted_minutes_are_not_found_and_do_not_leak(session, corpu
 
     assert "3.0 m" not in texts(events)
     assert "3.0 m" not in str(not_found[0]["closest"])
-    assert str(corpus.pkg2_chunk.chunk_id) not in str(not_found[0]["closest"])
+    assert str(corpus.pkg2_chunk.id) not in str(not_found[0]["closest"])
 
     for citation in citations(events):
         assert citation["document_id"] != str(corpus.pkg2_chunk.document_id)
@@ -255,6 +255,8 @@ async def test_5_table_question_reads_the_right_row(session, corpus):
 
 
 async def test_6_replacement_answers_only_from_the_corrected_version(session, tmp_path):
+    head = await make_user(session, "headoffice@demo.com", "head_office")
+
     document = Document(
         title="Quality Manual Addendum QA-01",
         doc_type="quality_manual",
@@ -292,7 +294,7 @@ async def test_6_replacement_answers_only_from_the_corrected_version(session, tm
     await index_version(session, v1.id)
 
     before = await ask(
-        session, corpus_head(session), "What is the acceptance tolerance for the DBM layer density?"
+        session, head, "What is the acceptance tolerance for the DBM layer density?"
     )
     assert "0.5%" in texts(before)
 
@@ -313,7 +315,7 @@ async def test_6_replacement_answers_only_from_the_corrected_version(session, tm
     await index_version(session, v2.id)
 
     after = await ask(
-        session, corpus_head(session), "What is the acceptance tolerance for the DBM layer density?"
+        session, head, "What is the acceptance tolerance for the DBM layer density?"
     )
     answer = texts(after)
     assert "0.05%" in answer, answer
@@ -327,9 +329,3 @@ async def test_6_replacement_answers_only_from_the_corrected_version(session, tm
     )
     assert active
     assert all(chunk.document_version_id == v2.id for chunk in active)
-
-
-async def corpus_head(session) -> User:
-    user = await session.scalar(select(User).where(User.email == "headoffice@demo.com"))
-    assert user is not None
-    return user

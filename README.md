@@ -254,7 +254,11 @@ demo data.
    *retrieval*, not language quality.
 9. **No cross-encoder reranker by default** (CPU budget); the hook is documented
    in `docs/STACK_GUIDE.md`.
-10. **Seeding takes minutes** because ~1 900 chunks are embedded on CPU.
+10. **Seeding takes minutes** because ~10 000 chunks are embedded on CPU.
+11. **The vector arm is an exact cosine scan**, not ANN: an HNSW index is
+    deliberately absent (migration `0004_drop_hnsw`) because `pgvector` returned
+    wrong neighbours on this corpus. Exact search answers in ~40 ms at 10k
+    chunks; add a validated ANN index before scaling past ~100k.
 
 ---
 

@@ -34,7 +34,8 @@ def terminal_rows(rows: list[Amendment], as_on: date) -> list[Amendment]:
     """
     in_force = [r for r in rows if r.effective_date <= as_on]
     by_id = {r.id: r for r in in_force}
-    superseded = {r.superseded_by for r in in_force if r.superseded_by in by_id}
+    # The rows that ARE superseded: those whose pointer lands on a row in force.
+    superseded = {r.id for r in in_force if r.superseded_by in by_id}
 
     terminal: dict[tuple[uuid.UUID, str | None], Amendment] = {}
     for row in in_force:
@@ -54,7 +55,7 @@ def chain_titles(row: Amendment, by_id: dict[uuid.UUID, Amendment], max_len: int
     while cursor is not None and len(chain) < max_len:
         chain.append(f"{cursor.change_summary or cursor.target_clause_no}")
         prev = next(
-            (r for r in by_id.values() if r.superseded_by == cursor.id),  # type: ignore[union-attr]
+            (r for r in by_id.values() if r.superseded_by == cursor.id),
             None,
         )
         cursor = prev

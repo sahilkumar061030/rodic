@@ -81,6 +81,25 @@ def build_chunks(blocks: list[PageBlock]) -> list[ChunkDraft]:
             )
             continue
 
+        if block.kind == "ocr":
+            # A scanned page is its own chunk: it must keep its page number and
+            # full-page bbox so the citation can highlight the scanned region.
+            flush()
+            current_clause = None
+            drafts.append(
+                ChunkDraft(
+                    page_start=block.page,
+                    page_end=block.page,
+                    clause_no=block.clause_no,
+                    chunk_type="ocr",
+                    content=block.text.strip(),
+                    table_json=None,
+                    bbox_json=block.bbox,
+                    token_count=estimate_tokens(block.text),
+                )
+            )
+            continue
+
         if block.clause_no and buffer and block.clause_no != current_clause:
             flush()
 
